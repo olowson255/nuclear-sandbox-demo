@@ -5,9 +5,17 @@ const TEX_HEIGHT := 90
 const UPDATE_FPS := 60.0
 const BRUSH_RADIUS := 3
 
+@export var material_label: Label
+@export var fps_label: Label # DEBUG
+
 var simulation: Simulation
 var image: Image
 var accumulator := 0.0
+var current_type: Molecule.Type = Molecule.Type.SAND
+
+# DEBUG
+const FPS_REFRESH_INTERVAL := 0.25
+var _fps_timer := 0.0
 
 
 func _ready() -> void:
@@ -22,12 +30,16 @@ func _ready() -> void:
 	render()
 	
 	scale = get_viewport_rect().size / Vector2(TEX_WIDTH, TEX_HEIGHT)
+	
+	_update_label()
 
 
 func _process(delta: float) -> void:
+	_debug_update_fps(delta)
+	
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		var p := get_local_mouse_position()
-		simulation.spawn_circle(floori(p.x), floori(p.y), BRUSH_RADIUS)
+		simulation.spawn_circle(floori(p.x), floori(p.y), BRUSH_RADIUS, current_type)
 	
 	accumulator += delta
 	var step := 1.0 / UPDATE_FPS
@@ -38,8 +50,41 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	
+	if event.keycode == KEY_SPACE:
 		simulation.clear()
+		return
+	
+	# Choosing material
+	var index := -1
+	if event.keycode >= KEY_1 and event.keycode <= KEY_9:
+		index = event.keycode - KEY_1
+	elif event.keycode >= KEY_KP_1 and event.keycode <= KEY_KP_9:
+		index = event.keycode - KEY_KP_1
+	
+	if index >= 0 and index < Molecule.Type.size():
+		current_type = Molecule.Type.values()[index]
+		_update_label()
+
+
+func _update_label() -> void:
+	if material_label == null:
+		return
+	var index: int = Molecule.Type.values().find(current_type)
+	var type_name: String = Molecule.Type.keys()[index].capitalize()
+	material_label.text = "%d: %s" % [index + 1, type_name]
+
+
+# DEBUG
+func _debug_update_fps(delta: float) -> void:
+	if fps_label == null:
+		return
+	_fps_timer += delta
+	if _fps_timer >= FPS_REFRESH_INTERVAL:
+		_fps_timer = 0.0
+		fps_label.text = "FPS: %d | Molecules: %d" % [Engine.get_frames_per_second(), simulation.molecule_count]
 
 
 func render() -> void:

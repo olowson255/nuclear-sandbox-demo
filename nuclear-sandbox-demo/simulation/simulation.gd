@@ -4,6 +4,7 @@ extends RefCounted
 var width: int
 var height: int
 var tick := 0
+var molecule_count := 0
 
 var _grid: Array = []
 var _pixels := PackedByteArray()
@@ -15,41 +16,24 @@ func _init(w: int, h: int) -> void:
 	_pixels.resize(width * height * 4)
 	_build_grid()
 
-
-# PUBLIC API
-
 func step() -> void:
 	tick += 1
 	for y in range(height - 1, -1, -1):
 		for xPos in width:
-			var x = xPos if tick % 2 == 0 else width - (xPos+1)
-			if _is_empty(x, y):
-				continue
-			
+			var x = xPos if tick % 2 == 0 else width - (xPos + 1)
 			var m: Molecule = _grid[x][y]
-			if m.last_moved_tick == tick:
+			if m == null or m.last_moved_tick == tick:
 				continue
-			
-			# 1. Down
-			if _is_empty(x, y + 1):
-				_move_molecule(x, y, x, y + 1)
-				continue
-			
-			# 2. Angle
-			if _is_empty(x + m.horizontal_direction, y + 1):
-				_move_molecule(x, y, x + m.horizontal_direction, y + 1)
-				continue
-			
-			# 3. Side
-			if _is_empty(x + m.horizontal_direction, y):
-				_move_molecule(x, y, x + m.horizontal_direction, y)
-				continue
-			
-			# 4. Turn around since blocked
-			m.horizontal_direction = -m.horizontal_direction
+
+			match m.behavior:
+				Molecule.Behavior.POWDER:
+					_step_powder(m, x, y)
+				Molecule.Behavior.LIQUID, Molecule.Behavior.GAS:
+					_step_fluid(m, x, y)
+				# STATIC: do nothing
 
 
-func spawn_circle(cx: int, cy: int, radius: int) -> void:
+func spawn_circle(cx: int, cy: int, radius: int, type: Molecule.Type = Molecule.Type.SAND) -> void:
 	for dy in range(-radius, radius + 1):
 		for dx in range(-radius, radius + 1):
 			if dx * dx + dy * dy > radius * radius:
@@ -57,13 +41,14 @@ func spawn_circle(cx: int, cy: int, radius: int) -> void:
 			var x := cx + dx
 			var y := cy + dy
 			if _is_empty(x, y):
-				_set_molecule(x, y, Molecule.new())
+				_set_molecule(x, y, Molecule.new(type))
 
 
 func clear() -> void:
 	for x in width:
 		for y in height:
 			_grid[x][y] = null
+	molecule_count = 0
 
 
 func get_pixels() -> PackedByteArray:
@@ -86,6 +71,74 @@ func get_pixels() -> PackedByteArray:
 	return _pixels
 
 
+# MOVEMENT RULES
+
+# Powder: fall slip flip
+func _step_powder(m: Molecule, x: int, y: int) -> void:
+	var g := m.gravity
+	var d := m.horizontal_direction
+
+	if _try_move(m, x, y, x, y + g):
+		return
+	if _try_move(m, x, y, x + d, y + g):
+		return
+
+	m.horizontal_direction = -d
+
+
+# fluid: fall slip slide flip
+func _step_fluid(m: Molecule, x: int, y: int) -> void:
+	var g := m.gravity
+	var d := m.horizontal_direction
+
+	if _try_move(m, x, y, x, y + g):
+		return
+	if _try_move(m, x, y, x + d, y + g):
+		return
+	if _slide(m, x, y):
+		return
+
+	m.horizontal_direction = -d
+
+func _slide(m: Molecule, x: int, y: int) -> bool:
+	var d := m.horizontal_direction
+	var target_x := x
+	for i in range(1, m.dispersion + 1):
+		if not _is_empty(x + d * i, y):
+			break
+		target_x = x + d * i
+	if target_x == x:
+		return false
+	_move_molecule(m, x, y, target_x, y)
+	return true
+
+
+func _try_move(m: Molecule, x: int, y: int, nx: int, ny: int) -> bool:
+	if not _in_bounds(nx, ny):
+		return false
+
+	var other: Molecule = _grid[nx][ny]
+	if other == null:
+		_move_molecule(m, x, y, nx, ny)
+		return true
+
+	if _can_displace(m, other, ny - y):
+		_swap_molecules(m, x, y, other, nx, ny)
+		return true
+
+	return false
+
+
+func _can_displace(m: Molecule, other: Molecule, dy: int) -> bool:
+	if not other.is_fluid():
+		return false
+	if dy > 0:
+		return m.density > other.density
+	if dy < 0:
+		return m.density < other.density
+	return false
+
+
 # INTERNALS
 
 func _build_grid() -> void:
@@ -106,11 +159,21 @@ func _is_empty(x: int, y: int) -> bool:
 
 func _set_molecule(x: int, y: int, m: Molecule) -> void:
 	if _in_bounds(x, y):
+		if _grid[x][y] == null and m != null:
+			molecule_count += 1
+		elif _grid[x][y] != null and m == null:
+			molecule_count -= 1
 		_grid[x][y] = m
 
 
-func _move_molecule(x: int, y: int, tx: int, ty: int) -> void:
-	var m: Molecule = _grid[x][y]
-	_grid[tx][ty] = m
+func _move_molecule(m: Molecule, x: int, y: int, nx: int, ny: int) -> void:
+	_grid[nx][ny] = m
 	_grid[x][y] = null
 	m.last_moved_tick = tick
+
+
+func _swap_molecules(a: Molecule, ax: int, ay: int, b: Molecule, bx: int, by: int) -> void:
+	_grid[bx][by] = a
+	_grid[ax][ay] = b
+	a.last_moved_tick = tick
+	b.last_moved_tick = tick
