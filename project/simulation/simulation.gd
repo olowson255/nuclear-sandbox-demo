@@ -1,4 +1,4 @@
-class_name Simulation
+class_name SimulationGD
 extends RefCounted
 
 var width: int

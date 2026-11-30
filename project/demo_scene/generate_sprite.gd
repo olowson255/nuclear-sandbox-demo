@@ -8,7 +8,7 @@ const BRUSH_RADIUS := 3
 @export var material_label: Label
 @export var fps_label: Label # DEBUG
 
-var simulation: Simulation
+var simulation: SimulationGD
 var image: Image
 var accumulator := 0.0
 var current_type: Molecule.Type = Molecule.Type.SAND
@@ -23,7 +23,7 @@ func _ready() -> void:
 	centered = false
 	position = Vector2.ZERO
 	
-	simulation = Simulation.new(TEX_WIDTH, TEX_HEIGHT)
+	simulation = SimulationGD.new(TEX_WIDTH, TEX_HEIGHT)
 	
 	image = Image.create(TEX_WIDTH, TEX_HEIGHT, false, Image.FORMAT_RGBA8)
 	texture = ImageTexture.create_from_image(image)

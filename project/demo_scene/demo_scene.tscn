@@ -2,12 +2,21 @@
 
 [ext_resource type="Script" uid="uid://cppqx5dj6mlng" path="res://demo_scene/generate_sprite.gd" id="1_jlxg6"]
 
+[sub_resource type="GDScript" id="GDScript_owqyw"]
+script/source = "extends Node
+
+func _ready():
+	var simulation = Simulation.new()
+
+	simulation.run(0.016)
+
+	print(simulation.get_simulation_time())
+"
+
 [node name="Node2D" type="Node2D" unique_id=1342391449]
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=983216719 node_paths=PackedStringArray("material_label", "fps_label")]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=983216719]
 script = ExtResource("1_jlxg6")
-material_label = NodePath("../Control/Label")
-fps_label = NodePath("../Control/Label2")
 
 [node name="Control" type="Control" parent="." unique_id=1645215839]
 layout_mode = 3
@@ -26,3 +35,6 @@ offset_left = 7.0
 offset_top = 40.0
 offset_right = 47.0
 offset_bottom = 63.0
+
+[node name="Node" type="Node" parent="." unique_id=2030084388]
+script = SubResource("GDScript_owqyw")
