@@ -4,10 +4,11 @@
 
 [node name="Node2D" type="Node2D" unique_id=1342391449]
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=983216719 node_paths=PackedStringArray("material_label", "fps_label")]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=983216719 node_paths=PackedStringArray("material_label", "brush_label", "fps_label")]
 script = ExtResource("1_jlxg6")
-material_label = NodePath("../Control/Label")
-fps_label = NodePath("../Control/Label2")
+material_label = NodePath("../Control/Label Material")
+brush_label = NodePath("../Control/Label Brush")
+fps_label = NodePath("../Control/Label FPS")
 
 [node name="Control" type="Control" parent="." unique_id=1645215839]
 layout_mode = 3
@@ -15,14 +16,20 @@ anchors_preset = 0
 offset_right = 40.0
 offset_bottom = 40.0
 
-[node name="Label" type="Label" parent="Control" unique_id=1385369725]
+[node name="Label Material" type="Label" parent="Control" unique_id=1385369725]
 layout_mode = 0
 offset_right = 40.0
 offset_bottom = 23.0
 
-[node name="Label2" type="Label" parent="Control" unique_id=1938303025]
+[node name="Label Brush" type="Label" parent="Control" unique_id=489603732]
 layout_mode = 0
-offset_left = 7.0
-offset_top = 40.0
-offset_right = 47.0
-offset_bottom = 63.0
+offset_left = 3.0
+offset_top = 29.0
+offset_right = 43.0
+offset_bottom = 52.0
+
+[node name="Label FPS" type="Label" parent="Control" unique_id=1938303025]
+layout_mode = 0
+offset_top = 66.0
+offset_right = 40.0
+offset_bottom = 89.0

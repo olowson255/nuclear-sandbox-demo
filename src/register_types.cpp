@@ -1,5 +1,6 @@
 #include "register_types.h"
 #include "molecule.h"
+#include "simulation.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/core/defs.hpp>
@@ -13,6 +14,7 @@ void initialize_molecule_module(ModuleInitializationLevel p_level) {
     }
 
     GDREGISTER_CLASS(Molecule);
+    GDREGISTER_CLASS(Simulation);
 }
 
 void uninitialize_molecule_module(ModuleInitializationLevel p_level) {

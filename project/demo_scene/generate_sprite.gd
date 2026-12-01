@@ -3,7 +3,6 @@ extends Sprite2D
 const TEX_WIDTH := 160
 const TEX_HEIGHT := 90
 const UPDATE_FPS := 60.0
-const BRUSH_RADIUS := 3
 
 # TMP nothing works :(
 const MATERIAL_NAMES := ["Sand", "Water", "Steam", "Stone"]
@@ -15,12 +14,14 @@ const MATERIAL_TYPES := [
 ]
 
 @export var material_label: Label
+@export var brush_label: Label
 @export var fps_label: Label # DEBUG
 
 var simulation: Simulation
 var image: Image
 var accumulator := 0.0
 var current_type: Molecule.Type = Molecule.Type.SAND
+var brush_radius := 3
 
 # DEBUG
 const FPS_REFRESH_INTERVAL := 0.25
@@ -32,7 +33,7 @@ func _ready() -> void:
 	centered = false
 	position = Vector2.ZERO
 	
-	simulation = Simulation.new(TEX_WIDTH, TEX_HEIGHT)
+	simulation = Simulation.create(TEX_WIDTH, TEX_HEIGHT)
 	
 	image = Image.create(TEX_WIDTH, TEX_HEIGHT, false, Image.FORMAT_RGBA8)
 	texture = ImageTexture.create_from_image(image)
@@ -40,7 +41,7 @@ func _ready() -> void:
 	
 	scale = get_viewport_rect().size / Vector2(TEX_WIDTH, TEX_HEIGHT)
 	
-	_update_label()
+	_update_labels()
 
 
 func _process(delta: float) -> void:
@@ -48,7 +49,7 @@ func _process(delta: float) -> void:
 	
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		var p := get_local_mouse_position()
-		simulation.spawn_circle(floori(p.x), floori(p.y), BRUSH_RADIUS, current_type)
+		simulation.spawn_circle(floori(p.x), floori(p.y), brush_radius, current_type)
 	
 	accumulator += delta
 	var step := 1.0 / UPDATE_FPS
@@ -66,6 +67,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		simulation.clear()
 		return
 	
+	if event.keycode == KEY_EQUAL:
+		brush_radius = clamp(brush_radius+1, 0, 9)
+		_update_labels()
+		return
+	
+	if event.keycode == KEY_MINUS:
+		brush_radius = clamp(brush_radius-1, 0, 9)
+		_update_labels()
+		return
+	
 	var index := -1
 	if event.keycode >= KEY_1 and event.keycode <= KEY_9:
 		index = event.keycode - KEY_1
@@ -74,15 +85,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	
 	if index >= 0 and index < MATERIAL_TYPES.size():
 		current_type = MATERIAL_TYPES[index]
-		_update_label()
+		_update_labels()
 
 
-func _update_label() -> void:
-	if material_label == null:
-		return
-	var index: int = MATERIAL_TYPES.find(current_type)
-	material_label.text = "%d: %s" % [index + 1, MATERIAL_NAMES[index]]
-
+func _update_labels() -> void:
+	if material_label != null:
+		var index: int = MATERIAL_TYPES.find(current_type)
+		material_label.text = "%d: %s" % [index + 1, MATERIAL_NAMES[index]]
+	if brush_label != null:
+		brush_label.text = "Brush size: %d" % [brush_radius+1]
+	
 
 # DEBUG
 func _debug_update_fps(delta: float) -> void:
