@@ -1,4 +1,4 @@
-class_name SimulationGD
+class_name Simulation
 extends RefCounted
 
 var width: int
@@ -41,7 +41,7 @@ func spawn_circle(cx: int, cy: int, radius: int, type: Molecule.Type = Molecule.
 			var x := cx + dx
 			var y := cy + dy
 			if _is_empty(x, y):
-				_set_molecule(x, y, Molecule.new(type))
+				_set_molecule(x, y, Molecule.create(type))
 
 
 func clear() -> void:

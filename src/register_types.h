@@ -4,5 +4,5 @@
 
 using namespace godot;
 
-void initialize_simulation_module(ModuleInitializationLevel p_level);
-void uninitialize_simulation_module(ModuleInitializationLevel p_level);
+void initialize_molecule_module(ModuleInitializationLevel p_level);
+void uninitialize_molecule_module(ModuleInitializationLevel p_level);

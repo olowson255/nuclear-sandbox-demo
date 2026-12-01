@@ -5,10 +5,19 @@ const TEX_HEIGHT := 90
 const UPDATE_FPS := 60.0
 const BRUSH_RADIUS := 3
 
+# TMP nothing works :(
+const MATERIAL_NAMES := ["Sand", "Water", "Steam", "Stone"]
+const MATERIAL_TYPES := [
+	Molecule.Type.SAND,
+	Molecule.Type.WATER,
+	Molecule.Type.STEAM,
+	Molecule.Type.STONE,
+]
+
 @export var material_label: Label
 @export var fps_label: Label # DEBUG
 
-var simulation: SimulationGD
+var simulation: Simulation
 var image: Image
 var accumulator := 0.0
 var current_type: Molecule.Type = Molecule.Type.SAND
@@ -23,7 +32,7 @@ func _ready() -> void:
 	centered = false
 	position = Vector2.ZERO
 	
-	simulation = SimulationGD.new(TEX_WIDTH, TEX_HEIGHT)
+	simulation = Simulation.new(TEX_WIDTH, TEX_HEIGHT)
 	
 	image = Image.create(TEX_WIDTH, TEX_HEIGHT, false, Image.FORMAT_RGBA8)
 	texture = ImageTexture.create_from_image(image)
@@ -57,24 +66,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		simulation.clear()
 		return
 	
-	# Choosing material
 	var index := -1
 	if event.keycode >= KEY_1 and event.keycode <= KEY_9:
 		index = event.keycode - KEY_1
 	elif event.keycode >= KEY_KP_1 and event.keycode <= KEY_KP_9:
 		index = event.keycode - KEY_KP_1
 	
-	if index >= 0 and index < Molecule.Type.size():
-		current_type = Molecule.Type.values()[index]
+	if index >= 0 and index < MATERIAL_TYPES.size():
+		current_type = MATERIAL_TYPES[index]
 		_update_label()
 
 
 func _update_label() -> void:
 	if material_label == null:
 		return
-	var index: int = Molecule.Type.values().find(current_type)
-	var type_name: String = Molecule.Type.keys()[index].capitalize()
-	material_label.text = "%d: %s" % [index + 1, type_name]
+	var index: int = MATERIAL_TYPES.find(current_type)
+	material_label.text = "%d: %s" % [index + 1, MATERIAL_NAMES[index]]
 
 
 # DEBUG
