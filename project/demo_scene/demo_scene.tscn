@@ -23,10 +23,9 @@ offset_bottom = 23.0
 
 [node name="Label Brush" type="Label" parent="Control" unique_id=489603732]
 layout_mode = 0
-offset_left = 3.0
-offset_top = 29.0
-offset_right = 43.0
-offset_bottom = 52.0
+offset_top = 33.0
+offset_right = 40.0
+offset_bottom = 56.0
 
 [node name="Label FPS" type="Label" parent="Control" unique_id=1938303025]
 layout_mode = 0

@@ -6,10 +6,11 @@
 
 using namespace godot;
 
-void Simulation::_bind_methods() {
+void Simulation::_bind_methods() {	
 	ClassDB::bind_static_method("Simulation", D_METHOD("create", "width", "height"), &Simulation::create);
+
 	ClassDB::bind_method(D_METHOD("step"), &Simulation::step);
-	ClassDB::bind_method(D_METHOD("spawn_circle", "cx", "cy", "radius", "type"), &Simulation::spawn_circle, DEFVAL(Molecule::SAND));
+	ClassDB::bind_method(D_METHOD("spawn_circle", "cx", "cy", "radius", "type"), &Simulation::spawn_circle, DEFVAL(0));
 	ClassDB::bind_method(D_METHOD("clear"), &Simulation::clear);
 	ClassDB::bind_method(D_METHOD("get_pixels"), &Simulation::get_pixels);
 
@@ -18,31 +19,32 @@ void Simulation::_bind_methods() {
 }
 
 Ref<Simulation> Simulation::create(int p_width, int p_height) {
-	ERR_FAIL_COND_V(p_width <= 0 || p_height <= 0, Ref<Simulation>());
-
 	Ref<Simulation> sim;
 	sim.instantiate();
+
 	sim->width = p_width;
 	sim->height = p_height;
-	sim->grid.resize(p_width * p_height);
+
 	sim->pixels.resize(p_width * p_height * 4);
+	sim->grid.resize(p_width * p_height);
+
 	return sim;
 }
 
-// PUBLIC API
-
 void Simulation::step() {
 	tick++;
+
 	for (int y = height - 1; y >= 0; y--) {
 		for (int x_pos = 0; x_pos < width; x_pos++) {
-			int x = (tick % 2 == 0) ? x_pos : width - (x_pos + 1);
+			int x = (tick % 2 == 0) ? x_pos : width - 1 - x_pos;
 
-			Molecule *m = grid[idx(x, y)].ptr();
-			if (m == nullptr || m->last_moved_tick == tick) {
+			Molecule *m = &grid[idx(x, y)];
+
+			if (!m->occupied || m->last_moved_tick == tick) {
 				continue;
 			}
 
-			switch (m->behavior) {
+			switch (m->props().behavior) {
 				case Molecule::POWDER:
 					step_powder(m, x, y);
 					break;
@@ -57,7 +59,12 @@ void Simulation::step() {
 	}
 }
 
-void Simulation::spawn_circle(int cx, int cy, int radius, Molecule::Type type) {
+void Simulation::spawn_circle(int cx, int cy, int radius, int n_type) {
+	if (n_type < 0 || n_type >= Molecule::TYPE_COUNT)
+		return;
+
+	Molecule::Type type = static_cast<Molecule::Type>(n_type);
+	
 	for (int dy = -radius; dy <= radius; dy++) {
 		for (int dx = -radius; dx <= radius; dx++) {
 			if (dx * dx + dy * dy > radius * radius) {
@@ -66,7 +73,8 @@ void Simulation::spawn_circle(int cx, int cy, int radius, Molecule::Type type) {
 			int x = cx + dx;
 			int y = cy + dy;
 			if (is_empty(x, y)) {
-				grid[idx(x, y)] = Molecule::create(type);
+				grid[idx(x, y)] = Molecule(type);
+				grid[idx(x, y)].occupied = true;
 				molecule_count++;
 			}
 		}
@@ -74,25 +82,28 @@ void Simulation::spawn_circle(int cx, int cy, int radius, Molecule::Type type) {
 }
 
 void Simulation::clear() {
-	for (Ref<Molecule> &cell : grid) {
-		cell.unref();
+	for (Molecule &m : grid) {
+		m.occupied = false;
 	}
 	molecule_count = 0;
 }
 
 PackedByteArray Simulation::get_pixels() {
 	uint8_t *out = pixels.ptrw();
-	for (size_t i = 0; i < grid.size(); i++) {
-		const Molecule *m = grid[i].ptr();
-		uint8_t *px = out + i * 4;
-		if (m == nullptr) {
-			px[0] = px[1] = px[2] = px[3] = 0;
+
+	for (int i = 0; i < width * height; i++) {
+		const Molecule &m = grid[i];
+
+		if (m.occupied) {
+			out[i * 4 + 0] = static_cast<uint8_t>(m.pixel_color.r * 255.0f);
+			out[i * 4 + 1] = static_cast<uint8_t>(m.pixel_color.g * 255.0f);
+			out[i * 4 + 2] = static_cast<uint8_t>(m.pixel_color.b * 255.0f);
+			out[i * 4 + 3] = static_cast<uint8_t>(m.pixel_color.a * 255.0f);
 		} else {
-			const Color &c = m->pixel_color;
-			px[0] = static_cast<uint8_t>(CLAMP(c.r * 255.0f + 0.5f, 0.0f, 255.0f));
-			px[1] = static_cast<uint8_t>(CLAMP(c.g * 255.0f + 0.5f, 0.0f, 255.0f));
-			px[2] = static_cast<uint8_t>(CLAMP(c.b * 255.0f + 0.5f, 0.0f, 255.0f));
-			px[3] = static_cast<uint8_t>(CLAMP(c.a * 255.0f + 0.5f, 0.0f, 255.0f));
+			out[i * 4 + 0] = 0;
+			out[i * 4 + 1] = 0;
+			out[i * 4 + 2] = 0;
+			out[i * 4 + 3] = 0;
 		}
 	}
 	return pixels;
@@ -100,24 +111,23 @@ PackedByteArray Simulation::get_pixels() {
 
 // MOVEMENT RULES
 
-// Powder: fall, slip, flip
+// Powder: fall slip flip
 void Simulation::step_powder(Molecule *m, int x, int y) {
-	int g = m->gravity;
 	int d = m->horizontal_direction;
 
-	if (try_move(m, x, y, x, y + g)) {
+	if (try_move(m, x, y, x, y + 1)) {
 		return;
 	}
-	if (try_move(m, x, y, x + d, y + g)) {
+	if (try_move(m, x, y, x + d, y + 1)) {
 		return;
 	}
 
 	m->horizontal_direction = -d;
 }
 
-// Fluid: fall, slip, slide, flip
+// Fluid: fall slip slide flip
 void Simulation::step_fluid(Molecule *m, int x, int y) {
-	int g = m->gravity;
+	int g = (m->props().behavior == Molecule::GAS) ? -1 : 1; // -1 = up
 	int d = m->horizontal_direction;
 
 	if (try_move(m, x, y, x, y + g)) {
@@ -136,12 +146,14 @@ void Simulation::step_fluid(Molecule *m, int x, int y) {
 bool Simulation::slide(Molecule *m, int x, int y) {
 	int d = m->horizontal_direction;
 	int target_x = x;
-	for (int i = 1; i <= m->dispersion; i++) {
+
+	for (int i = 1; i <= m->props().dispersion; i++) {
 		if (!is_empty(x + d * i, y)) {
 			break;
 		}
 		target_x = x + d * i;
 	}
+
 	if (target_x == x) {
 		return false;
 	}
@@ -154,8 +166,9 @@ bool Simulation::try_move(Molecule *m, int x, int y, int nx, int ny) {
 		return false;
 	}
 
-	Molecule *other = grid[idx(nx, ny)].ptr();
-	if (other == nullptr) {
+	Molecule *other = &grid[idx(nx, ny)];
+
+	if (!other->occupied) {
 		move_molecule(m, x, y, nx, ny);
 		return true;
 	}
@@ -168,15 +181,18 @@ bool Simulation::try_move(Molecule *m, int x, int y, int nx, int ny) {
 	return false;
 }
 
-bool Simulation::can_displace(const Molecule *m, const Molecule *other, int dy) const {
-	if (!other->is_fluid()) {
+bool Simulation::can_displace(Molecule *m, Molecule *other, int dy) {
+	const Molecule::MaterialProps &mine = m->props();
+	const Molecule::MaterialProps &theirs = other->props();
+
+	if (theirs.behavior != Molecule::LIQUID && theirs.behavior != Molecule::GAS) {
 		return false;
 	}
 	if (dy > 0) {
-		return m->density > other->density;
+		return mine.density > theirs.density;
 	}
 	if (dy < 0) {
-		return m->density < other->density;
+		return mine.density < theirs.density;
 	}
 	return false;
 }
@@ -184,13 +200,14 @@ bool Simulation::can_displace(const Molecule *m, const Molecule *other, int dy) 
 // INTERNALS
 
 void Simulation::move_molecule(Molecule *m, int x, int y, int nx, int ny) {
-	grid[idx(nx, ny)] = grid[idx(x, y)];
-	grid[idx(x, y)].unref();
-	m->last_moved_tick = tick;
+	Molecule &destination = grid[idx(nx, ny)];
+	destination = *m;
+	destination.last_moved_tick = tick;
+	m->occupied = false;
 }
 
 void Simulation::swap_molecules(Molecule *a, int ax, int ay, Molecule *b, int bx, int by) {
 	std::swap(grid[idx(ax, ay)], grid[idx(bx, by)]);
-	a->last_moved_tick = tick;
-	b->last_moved_tick = tick;
+	grid[idx(ax, ay)].last_moved_tick = tick;
+	grid[idx(bx, by)].last_moved_tick = tick;
 }
