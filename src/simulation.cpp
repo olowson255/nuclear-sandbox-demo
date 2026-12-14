@@ -40,7 +40,7 @@ void Simulation::step() {
 
 			Molecule *m = &grid[idx(x, y)];
 
-			if (!m->occupied || m->last_moved_tick == tick) {
+			if (m->type == Molecule::AIR || m->last_moved_tick == tick) {
 				continue;
 			}
 
@@ -49,8 +49,10 @@ void Simulation::step() {
 					step_powder(m, x, y);
 					break;
 				case Molecule::LIQUID:
+					step_liquid(m, x, y);
+					break;
 				case Molecule::GAS:
-					step_fluid(m, x, y);
+					step_gas(m, x, y);
 					break;
 				case Molecule::STATIC:
 					break;
@@ -72,9 +74,8 @@ void Simulation::spawn_circle(int cx, int cy, int radius, int n_type) {
 			}
 			int x = cx + dx;
 			int y = cy + dy;
-			if (is_empty(x, y)) {
+			if (is_empty(x, y) || type == Molecule::AIR) {
 				grid[idx(x, y)] = Molecule(type);
-				grid[idx(x, y)].occupied = true;
 				molecule_count++;
 			}
 		}
@@ -83,7 +84,7 @@ void Simulation::spawn_circle(int cx, int cy, int radius, int n_type) {
 
 void Simulation::clear() {
 	for (Molecule &m : grid) {
-		m.occupied = false;
+		m = Molecule(Molecule::AIR);
 	}
 	molecule_count = 0;
 }
@@ -94,7 +95,7 @@ PackedByteArray Simulation::get_pixels() {
 	for (int i = 0; i < width * height; i++) {
 		const Molecule &m = grid[i];
 
-		if (m.occupied) {
+		if (m.type != Molecule::AIR) {
 			out[i * 4 + 0] = static_cast<uint8_t>(m.pixel_color.r * 255.0f);
 			out[i * 4 + 1] = static_cast<uint8_t>(m.pixel_color.g * 255.0f);
 			out[i * 4 + 2] = static_cast<uint8_t>(m.pixel_color.b * 255.0f);
@@ -111,10 +112,9 @@ PackedByteArray Simulation::get_pixels() {
 
 // MOVEMENT RULES
 
-// Powder: fall slip flip
 void Simulation::step_powder(Molecule *m, int x, int y) {
 	int d = m->horizontal_direction;
-
+	
 	if (try_move(m, x, y, x, y + 1)) {
 		return;
 	}
@@ -125,15 +125,30 @@ void Simulation::step_powder(Molecule *m, int x, int y) {
 	m->horizontal_direction = -d;
 }
 
-// Fluid: fall slip slide flip
-void Simulation::step_fluid(Molecule *m, int x, int y) {
-	int g = (m->props().behavior == Molecule::GAS) ? -1 : 1; // -1 = up
+void Simulation::step_liquid(Molecule *m, int x, int y) {
 	int d = m->horizontal_direction;
 
-	if (try_move(m, x, y, x, y + g)) {
+	if (try_move(m, x, y, x, y + 1)) {
 		return;
 	}
-	if (try_move(m, x, y, x + d, y + g)) {
+	if (try_move(m, x, y, x + d, y + 1)) {
+		return;
+	}
+	if (slide(m, x, y)) {
+		return;
+	}
+
+	m->horizontal_direction = -d;
+}
+
+void Simulation::step_gas(Molecule *m, int x, int y) {
+	int d = m->horizontal_direction;
+
+	if (try_move(m, x, y, x, y - 1)) {
+		flutter(&grid[idx(x, y - 1)] , x, y - 1);
+		return;
+	}
+	if (try_move(m, x, y, x + d, y - 1)) {
 		return;
 	}
 	if (slide(m, x, y)) {
@@ -157,8 +172,20 @@ bool Simulation::slide(Molecule *m, int x, int y) {
 	if (target_x == x) {
 		return false;
 	}
-	move_molecule(m, x, y, target_x, y);
+	move_molecule(m, target_x, y);
 	return true;
+}
+
+void Simulation::flutter(Molecule *m, int x, int y) {
+	int r = UtilityFunctions::randi() % 16;
+	int d = (r == 0) ? -1 : (r == 1) ? 1 : 0;
+
+	for (int i = 1; i <= m->props().dispersion; i++) {
+		if (!is_empty(x + d * i, y)) {
+			break;
+		}
+		move_molecule(m, x + d * i, y);
+	}
 }
 
 bool Simulation::try_move(Molecule *m, int x, int y, int nx, int ny) {
@@ -167,9 +194,9 @@ bool Simulation::try_move(Molecule *m, int x, int y, int nx, int ny) {
 	}
 
 	Molecule *other = &grid[idx(nx, ny)];
-
-	if (!other->occupied) {
-		move_molecule(m, x, y, nx, ny);
+	
+	if (other->type == Molecule::AIR) {
+		move_molecule(m, nx, ny);
 		return true;
 	}
 
@@ -185,7 +212,7 @@ bool Simulation::can_displace(Molecule *m, Molecule *other, int dy) {
 	const Molecule::MaterialProps &mine = m->props();
 	const Molecule::MaterialProps &theirs = other->props();
 
-	if (theirs.behavior != Molecule::LIQUID && theirs.behavior != Molecule::GAS) {
+	if (theirs.behavior != Molecule::LIQUID && theirs.behavior != Molecule::GAS && other->type != Molecule::AIR) {
 		return false;
 	}
 	if (dy > 0) {
@@ -199,11 +226,11 @@ bool Simulation::can_displace(Molecule *m, Molecule *other, int dy) {
 
 // INTERNALS
 
-void Simulation::move_molecule(Molecule *m, int x, int y, int nx, int ny) {
+void Simulation::move_molecule(Molecule *m, int nx, int ny) {
 	Molecule &destination = grid[idx(nx, ny)];
 	destination = *m;
 	destination.last_moved_tick = tick;
-	m->occupied = false;
+	*m = Molecule(Molecule::AIR);
 }
 
 void Simulation::swap_molecules(Molecule *a, int ax, int ay, Molecule *b, int bx, int by) {

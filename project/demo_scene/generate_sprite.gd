@@ -5,6 +5,7 @@ const TEX_HEIGHT := 90
 const UPDATE_FPS := 60.0
 
 enum MATERIAL_TYPES {
+	AIR,
 	SAND,
 	WATER,
 	STEAM,
@@ -50,6 +51,10 @@ func _process(delta: float) -> void:
 		var p := get_local_mouse_position()
 		simulation.spawn_circle(floori(p.x), floori(p.y), brush_radius, current_brush_type)
 	
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		var p := get_local_mouse_position()
+		simulation.spawn_circle(floori(p.x), floori(p.y), brush_radius, MATERIAL_TYPES.AIR)
+	
 	accumulator += delta
 	var step := 1.0 / UPDATE_FPS
 	if accumulator >= step:
@@ -84,7 +89,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func update_labels() -> void:
 	if material_label != null:
 		var index: int = current_brush_type
-		material_label.text = "%d: %s" % [index + 1, MATERIAL_TYPES.keys()[current_brush_type]]
+		material_label.text = "%d: %s" % [index, MATERIAL_TYPES.keys()[current_brush_type]]
 	if brush_label != null:
 		brush_label.text = "Brush size: %d" % [brush_radius+1]
 	

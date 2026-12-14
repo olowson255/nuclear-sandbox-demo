@@ -5,12 +5,13 @@
 class Molecule {
 public:
 	enum Type {
+		AIR,
 		SAND,
 		WATER,
 		STEAM,
 		STONE,
 	};
-	static const int TYPE_COUNT = 4;
+	static const int TYPE_COUNT = 5;
 	enum Behavior { 
 		STATIC, 
 		POWDER, 
@@ -26,13 +27,13 @@ public:
 		int dispersion;
 	};
 
-	Type type = SAND;
+	Type type = AIR;
 	godot::Color pixel_color;
 	int horizontal_direction = 1;
 	int last_moved_tick = -1;
-	bool occupied = false;
+	
 
-	Molecule(Type p_type = SAND);
+	Molecule(Type p_type = AIR);
 
 	static const MaterialProps &get_props(Type p_type);
 	const MaterialProps &props() const { return get_props(type); }

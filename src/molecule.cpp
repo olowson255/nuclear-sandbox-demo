@@ -6,8 +6,9 @@
 using namespace godot;
 
 static const Molecule::MaterialProps MATERIALS[Molecule::TYPE_COUNT] = {
-	{ Molecule::POWDER, Color(0.86f, 0.75f, 0.45f), 0.06f, 150, 0 }, // SAND
-	{ Molecule::LIQUID, Color(0.20f, 0.40f, 0.90f), 0.08f, 100, 4 }, // WATER
+	{ Molecule::STATIC, Color(0.0f, 0.0f, 0.0f, 0.0f), 0.0f, 2, 0 }, // AIR (Background)
+	{ Molecule::POWDER, Color(0.86f, 0.75f, 0.45f), 0.06f, 1500, 0 }, // SAND
+	{ Molecule::LIQUID, Color(0.20f, 0.40f, 0.90f), 0.08f, 1000, 4 }, // WATER
 	{ Molecule::GAS, Color(0.85f, 0.88f, 0.92f), 0.08f, 1, 2 }, // STEAM
 	{ Molecule::STATIC, Color(0.45f, 0.45f, 0.48f), 0.05f, 1000, 0 }, // STONE
 };

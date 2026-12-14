@@ -3,6 +3,7 @@
 #include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
 
 #include <vector>
 
@@ -28,15 +29,17 @@ class Simulation : public RefCounted {
 		return x >= 0 && y >= 0 && x < width && y < height;
 	}
 	bool is_empty(int x, int y) {
-		return in_bounds(x, y) && !grid[idx(x, y)].occupied;
+		return in_bounds(x, y) && grid[idx(x, y)].type == Molecule::AIR;
 	}
 
 	void step_powder(Molecule *m, int x, int y);
-	void step_fluid(Molecule *m, int x, int y);
+	void step_liquid(Molecule *m, int x, int y);
+	void step_gas(Molecule *m, int x, int y);
 	bool slide(Molecule *m, int x, int y);
+	void flutter(Molecule *m, int x, int y);
 	bool try_move(Molecule *m, int x, int y, int nx, int ny);
 	bool can_displace(Molecule *m, Molecule *other, int dy);
-	void move_molecule(Molecule *m, int x, int y, int nx, int ny);
+	void move_molecule(Molecule *m, int nx, int ny);
 	void swap_molecules(Molecule *a, int ax, int ay, Molecule *b, int bx, int by);
 
 protected:
