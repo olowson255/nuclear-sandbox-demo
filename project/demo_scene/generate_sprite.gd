@@ -9,7 +9,8 @@ enum MATERIAL_TYPES {
 	SAND,
 	WATER,
 	STEAM,
-	STONE
+	STONE,
+	ICE
 }
 
 @export var material_label: Label
@@ -84,6 +85,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		current_brush_type = MATERIAL_TYPES.STEAM
 	if event.keycode == KEY_4:
 		current_brush_type = MATERIAL_TYPES.STONE
+	if event.keycode == KEY_5:
+		current_brush_type = MATERIAL_TYPES.ICE
 
 
 func update_labels() -> void:

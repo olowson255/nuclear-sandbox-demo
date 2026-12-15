@@ -10,8 +10,9 @@ public:
 		WATER,
 		STEAM,
 		STONE,
+		ICE,
 	};
-	static const int TYPE_COUNT = 5;
+	static const int TYPE_COUNT = 6;
 	enum Behavior { 
 		STATIC, 
 		POWDER, 
@@ -29,12 +30,16 @@ public:
 
 	Type type = AIR;
 	godot::Color pixel_color;
+	float color_shift = 0.0f;
 	int horizontal_direction = 1;
 	int last_moved_tick = -1;
+	float temperature = 20.0f;
 	
 
 	Molecule(Type p_type = AIR);
 
 	static const MaterialProps &get_props(Type p_type);
+	void update_state();
+	godot::Color generate_color(godot::Color p_color, float p_color_modifier);
 	const MaterialProps &props() const { return get_props(type); }
 };
