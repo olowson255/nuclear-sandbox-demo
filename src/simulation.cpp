@@ -74,8 +74,17 @@ void Simulation::spawn_circle(int cx, int cy, int radius, int n_type) {
 			}
 			int x = cx + dx;
 			int y = cy + dy;
-			if (is_empty(x, y) || type == Molecule::AIR) {
-				grid[idx(x, y)] = Molecule(type);
+			if (!in_bounds(x, y)) {
+                continue;
+            }
+			Molecule &cell = grid[idx(x, y)];
+			bool eraser = (type == Molecule::AIR);
+
+			if (eraser && cell.type != Molecule::AIR) {
+				cell = Molecule(Molecule::AIR);
+				molecule_count--;
+			} else if (!eraser && cell.type == Molecule::AIR) {
+				cell = Molecule(type);
 				molecule_count++;
 			}
 		}
@@ -179,12 +188,9 @@ bool Simulation::slide(Molecule *m, int x, int y) {
 void Simulation::flutter(Molecule *m, int x, int y) {
 	int r = UtilityFunctions::randi() % 16;
 	int d = (r == 0) ? -1 : (r == 1) ? 1 : 0;
-
-	for (int i = 1; i <= m->props().dispersion; i++) {
-		if (!is_empty(x + d * i, y)) {
-			break;
-		}
-		move_molecule(m, x + d * i, y);
+	if (d != 0)
+	{
+		move_molecule(m, x + d, y);
 	}
 }
 
