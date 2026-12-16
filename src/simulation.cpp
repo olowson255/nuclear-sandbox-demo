@@ -181,16 +181,15 @@ bool Simulation::slide(Molecule *m, int x, int y) {
 	if (target_x == x) {
 		return false;
 	}
-	move_molecule(m, target_x, y);
+	swap_molecules(x, y, target_x, y);
 	return true;
 }
 
 void Simulation::flutter(Molecule *m, int x, int y) {
 	int r = UtilityFunctions::randi() % 16;
 	int d = (r == 0) ? -1 : (r == 1) ? 1 : 0;
-	if (d != 0)
-	{
-		move_molecule(m, x + d, y);
+	if (d != 0 && is_empty(x + d, y)) {
+		swap_molecules(x, y, x + d, y);
 	}
 }
 
@@ -202,12 +201,12 @@ bool Simulation::try_move(Molecule *m, int x, int y, int nx, int ny) {
 	Molecule *other = &grid[idx(nx, ny)];
 	
 	if (other->type == Molecule::AIR) {
-		move_molecule(m, nx, ny);
+		swap_molecules(x, y, nx, ny);
 		return true;
 	}
 
 	if (can_displace(m, other, ny - y)) {
-		swap_molecules(m, x, y, other, nx, ny);
+		swap_molecules(x, y, nx, ny);
 		return true;
 	}
 
@@ -218,7 +217,7 @@ bool Simulation::can_displace(Molecule *m, Molecule *other, int dy) {
 	const Molecule::MaterialProps &mine = m->props();
 	const Molecule::MaterialProps &theirs = other->props();
 
-	if (theirs.behavior != Molecule::LIQUID && theirs.behavior != Molecule::GAS && other->type != Molecule::AIR) {
+	if (theirs.behavior != Molecule::LIQUID && theirs.behavior != Molecule::GAS) {
 		return false;
 	}
 	if (dy > 0) {
@@ -230,16 +229,7 @@ bool Simulation::can_displace(Molecule *m, Molecule *other, int dy) {
 	return false;
 }
 
-// INTERNALS
-
-void Simulation::move_molecule(Molecule *m, int nx, int ny) {
-	Molecule &destination = grid[idx(nx, ny)];
-	destination = *m;
-	destination.last_moved_tick = tick;
-	*m = Molecule(Molecule::AIR);
-}
-
-void Simulation::swap_molecules(Molecule *a, int ax, int ay, Molecule *b, int bx, int by) {
+void Simulation::swap_molecules(int ax, int ay, int bx, int by) {
 	std::swap(grid[idx(ax, ay)], grid[idx(bx, by)]);
 	grid[idx(ax, ay)].last_moved_tick = tick;
 	grid[idx(bx, by)].last_moved_tick = tick;

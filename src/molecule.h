@@ -43,6 +43,6 @@ public:
 	static const MaterialProps &get_props(Type p_type);
 	void update_state();
 	void change_state(Type new_type);
-	godot::Color generate_color(godot::Color p_color, float p_color_modifier);
+	static godot::Color generate_color(godot::Color p_color, float p_color_modifier);
 	const MaterialProps &props() const { return get_props(type); }
 };

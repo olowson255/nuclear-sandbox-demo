@@ -39,8 +39,7 @@ class Simulation : public RefCounted {
 	void flutter(Molecule *m, int x, int y);
 	bool try_move(Molecule *m, int x, int y, int nx, int ny);
 	bool can_displace(Molecule *m, Molecule *other, int dy);
-	void move_molecule(Molecule *m, int nx, int ny);
-	void swap_molecules(Molecule *a, int ax, int ay, Molecule *b, int bx, int by);
+	void swap_molecules(int ax, int ay, int bx, int by);
 
 protected:
 	static void _bind_methods();

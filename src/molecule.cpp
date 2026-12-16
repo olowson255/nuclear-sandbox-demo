@@ -21,13 +21,15 @@ const Molecule::MaterialProps &Molecule::get_props(Type p_type) {
 }
 
 Molecule::Molecule(Type p_type) {
-	const MaterialProps &p = get_props(p_type);
-
+	
 	type = p_type;
-
+	if (p_type == AIR) {
+		return;
+	}
+	
+	const MaterialProps &p = get_props(p_type);
 	color_shift = UtilityFunctions::randf_range(-1.0, 1.0);
 	pixel_color = generate_color(p.color, p.color_variation * color_shift);
-
 	horizontal_direction = UtilityFunctions::randf() < 0.5 ? 1 : -1;
 }
 
@@ -60,7 +62,7 @@ void Molecule::change_state(Type new_type) {
 	pixel_color = generate_color(p.color, p.color_variation*color_shift);
 }
 
-godot::Color Molecule::generate_color(Color p_color, float p_color_modifier) {
+Color Molecule::generate_color(Color p_color, float p_color_modifier) {
 	return Color(
 		CLAMP(p_color.r + p_color_modifier, 0.0f, 1.0f),
 		CLAMP(p_color.g + p_color_modifier, 0.0f, 1.0f),
