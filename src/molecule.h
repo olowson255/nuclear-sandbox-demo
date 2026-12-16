@@ -11,8 +11,10 @@ public:
 		STEAM,
 		STONE,
 		ICE,
+		HEATER,
+		COOLER
 	};
-	static const int TYPE_COUNT = 6;
+	static const int TYPE_COUNT = 8;
 	enum Behavior { 
 		STATIC, 
 		POWDER, 
