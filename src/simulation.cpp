@@ -345,6 +345,16 @@ void Simulation::update_combine() {
 						self.change_state(Molecule::SAND);
 					}
 					break;
+				
+				case Molecule::DRY_CONCRETE:
+					Molecule *water = find_neighbor(x, y, Molecule::WATER);
+					if (water != nullptr && self.temperature < 100.0f) {
+						self.change_state(Molecule::CONCRETE);
+						
+						*water = Molecule(Molecule::AIR);
+						molecule_count--;
+					}
+					break;
 			}
 		}
 	}

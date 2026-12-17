@@ -15,6 +15,9 @@ static const Molecule::MaterialProps MATERIALS[Molecule::TYPE_COUNT] = {
 	{ Molecule::STATIC, Color(0.7f, 0.0f, 0.0f), 0.05f, 1000, 0 }, // HEATER
 	{ Molecule::STATIC, Color(0.0f, 0.0f, 0.7f), 0.05f, 1000, 0 }, // COOLER
 	{ Molecule::POWDER, Color(0.38f, 0.34f, 0.22f), 0.03f, 3000, 0 }, // WET_SAND
+	{ Molecule::POWDER, Color(0.25f, 0.25f, 0.25f), 0.02f, 3500, 0 }, // MAGIC_POWDER
+	{ Molecule::POWDER, Color(0.75f, 0.75f, 0.75f), 0.02f, 3200, 0 }, // DRY_CONCRETE
+	{ Molecule::STATIC, Color(0.82f, 0.82f, 0.8f), 0.02f, 1000, 0 }, // CONCRETE
 };
 
 const Molecule::MaterialProps &Molecule::get_props(Type p_type) {

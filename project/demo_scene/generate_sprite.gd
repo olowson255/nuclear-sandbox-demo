@@ -14,7 +14,10 @@ enum MATERIAL_TYPES {
 	ICE,
 	HEATER,
 	COOLER,
-	WET_SAND
+	WET_SAND,
+	MAGIC_POWDER,
+	DRY_CONCRETE,
+	CONCRETE
 }
 
 @export var material_label: Label
@@ -24,7 +27,7 @@ enum MATERIAL_TYPES {
 var simulation: Simulation
 var image: Image
 var accumulator := 0.0
-var current_brush_type: MATERIAL_TYPES = MATERIAL_TYPES.SAND
+var current_brush_type: MATERIAL_TYPES = MATERIAL_TYPES.STONE
 var brush_radius := 3*SIMULATION_SCALE
 
 # DEBUG
@@ -82,25 +85,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		brush_radius = clamp(brush_radius-1*SIMULATION_SCALE, 0, 9*SIMULATION_SCALE)
 	
 	if event.keycode == KEY_1:
-		current_brush_type = MATERIAL_TYPES.SAND
-	if event.keycode == KEY_2:
-		current_brush_type = MATERIAL_TYPES.WATER
-	if event.keycode == KEY_3:
-		current_brush_type = MATERIAL_TYPES.STEAM
-	if event.keycode == KEY_4:
 		current_brush_type = MATERIAL_TYPES.STONE
-	if event.keycode == KEY_5:
-		current_brush_type = MATERIAL_TYPES.ICE
-	if event.keycode == KEY_6:
+	if event.keycode == KEY_2:
+		current_brush_type = MATERIAL_TYPES.SAND
+	if event.keycode == KEY_3:
+		current_brush_type = MATERIAL_TYPES.WATER
+	if event.keycode == KEY_4:
 		current_brush_type = MATERIAL_TYPES.HEATER
-	if event.keycode == KEY_7:
+	if event.keycode == KEY_5:
 		current_brush_type = MATERIAL_TYPES.COOLER
+	if event.keycode == KEY_6:
+		current_brush_type = MATERIAL_TYPES.MAGIC_POWDER
+	if event.keycode == KEY_7:
+		current_brush_type = MATERIAL_TYPES.DRY_CONCRETE
 
 
 func update_labels() -> void:
 	if material_label != null:
-		var index: int = current_brush_type
-		material_label.text = "%d: %s" % [index, MATERIAL_TYPES.keys()[current_brush_type]]
+		material_label.text = "%s" % [MATERIAL_TYPES.keys()[current_brush_type]]
 	if brush_label != null:
 		brush_label.text = "Brush size: %d" % [brush_radius/SIMULATION_SCALE+1]
 	

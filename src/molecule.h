@@ -13,9 +13,12 @@ public:
 		ICE,
 		HEATER,
 		COOLER,
-		WET_SAND
+		WET_SAND,
+		MAGIC_POWDER,
+		DRY_CONCRETE,
+		CONCRETE
 	};
-	static const int TYPE_COUNT = 9;
+	static const int TYPE_COUNT = 12;
 	enum Behavior { 
 		STATIC, 
 		POWDER, 
