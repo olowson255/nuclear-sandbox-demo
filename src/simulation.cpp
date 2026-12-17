@@ -37,6 +37,7 @@ void Simulation::step() {
 
 	update_positions();
 	update_temperature();
+	update_combine();
 }
 
 void Simulation::spawn_circle(int cx, int cy, int radius, int n_type) {
@@ -219,6 +220,33 @@ float Simulation::heat_flow(const Molecule &self, int nx, int ny) {
 		return t * (other.temperature - self.temperature);
 }
 
+Molecule *Simulation::find_neighbor(int x, int y, Molecule::Type type) {
+	const int dx[4] = { 0, 1, -1, 0 };
+	const int dy[4] = { -1, 0, 0, 1 };
+ 
+	for (int i = 0; i < 4; i++) {
+		int nx = x + dx[i];
+		int ny = y + dy[i];
+		if (in_bounds(nx, ny) && grid[idx(nx, ny)].type == type) {
+			return &grid[idx(nx, ny)];
+		}
+	}
+	return nullptr;
+}
+
+bool Simulation::spawn_steam_above(int x, int y, float temperature) {
+	for (int ny = y - 1; ny >= 0; ny--) {
+		Molecule &cell = grid[idx(x, ny)];
+		if (cell.type == Molecule::AIR) {
+			cell = Molecule(Molecule::STEAM);
+			cell.temperature = temperature;
+			molecule_count++;
+			return true;
+		}
+	}
+	return false;
+}
+
 void Simulation::update_positions() {
 	for (int y = height - 1; y >= 0; y--) {
 		for (int x_pos = 0; x_pos < width; x_pos++) {
@@ -289,5 +317,32 @@ void Simulation::update_temperature() {
 				break;
 		}
 		m.update_state();
+	}
+}
+
+void Simulation::update_combine() {
+	for (int y = 0; y < height; y++) {
+		for (int x = 0; x < width; x++) {
+			Molecule &self = grid[idx(x, y)];
+ 
+			switch (self.type) {
+				case Molecule::SAND: {
+					Molecule *water = find_neighbor(x, y, Molecule::WATER);
+					if (water != nullptr && self.temperature < 100.0f) {
+						self.change_state(Molecule::WET_SAND);
+						
+						*water = Molecule(Molecule::AIR);
+						molecule_count--;
+					}
+					break;
+				}
+ 
+				case Molecule::WET_SAND:
+					if (self.temperature > 100.0f && spawn_steam_above(x, y, self.temperature)) {
+						self.change_state(Molecule::SAND);
+					}
+					break;
+			}
+		}
 	}
 }

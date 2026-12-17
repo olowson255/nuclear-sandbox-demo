@@ -13,7 +13,8 @@ enum MATERIAL_TYPES {
 	STONE,
 	ICE,
 	HEATER,
-	COOLER
+	COOLER,
+	WET_SAND
 }
 
 @export var material_label: Label

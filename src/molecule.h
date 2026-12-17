@@ -12,9 +12,10 @@ public:
 		STONE,
 		ICE,
 		HEATER,
-		COOLER
+		COOLER,
+		WET_SAND
 	};
-	static const int TYPE_COUNT = 8;
+	static const int TYPE_COUNT = 9;
 	enum Behavior { 
 		STATIC, 
 		POWDER, 

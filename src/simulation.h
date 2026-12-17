@@ -46,6 +46,9 @@ class Simulation : public RefCounted {
 	static constexpr float AIR_HEAT_TRANSFER = 0.0005f;
 	std::vector<float> temp_buffer;
 	float heat_flow(const Molecule &self, int nx, int ny);
+	void update_combine();
+	Molecule *find_neighbor(int x, int y, Molecule::Type type);
+	bool spawn_steam_above(int x, int y, float temperature);
 
 protected:
 	static void _bind_methods();
