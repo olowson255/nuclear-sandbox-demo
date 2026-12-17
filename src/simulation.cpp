@@ -196,7 +196,10 @@ bool Simulation::can_displace(Molecule *m, Molecule *other, int dy) {
 	const Molecule::MaterialProps &mine = m->props();
 	const Molecule::MaterialProps &theirs = other->props();
 
-	if (theirs.behavior != Molecule::LIQUID && theirs.behavior != Molecule::GAS) {
+	bool fluid = (theirs.behavior == Molecule::LIQUID || theirs.behavior == Molecule::GAS);
+	bool powder_sinking = (mine.behavior == Molecule::POWDER && theirs.behavior == Molecule::POWDER && dy > 0);
+
+	if (!fluid && !powder_sinking) {
 		return false;
 	}
 	if (dy > 0) {
