@@ -27,6 +27,7 @@ Ref<Simulation> Simulation::create(int p_width, int p_height) {
 
 	sim->pixels.resize(p_width * p_height * 4);
 	sim->grid.resize(p_width * p_height);
+	sim->temp_buffer.resize(p_width * p_height);
 
 	return sim;
 }
@@ -34,31 +35,8 @@ Ref<Simulation> Simulation::create(int p_width, int p_height) {
 void Simulation::step() {
 	tick++;
 
-	for (int y = height - 1; y >= 0; y--) {
-		for (int x_pos = 0; x_pos < width; x_pos++) {
-			int x = (tick % 2 == 0) ? x_pos : width - 1 - x_pos;
-
-			Molecule *m = &grid[idx(x, y)];
-
-			if (m->type == Molecule::AIR || m->last_moved_tick == tick) {
-				continue;
-			}
-
-			switch (m->props().behavior) {
-				case Molecule::POWDER:
-					step_powder(m, x, y);
-					break;
-				case Molecule::LIQUID:
-					step_liquid(m, x, y);
-					break;
-				case Molecule::GAS:
-					step_gas(m, x, y);
-					break;
-				case Molecule::STATIC:
-					break;
-			}
-		}
-	}
+	update_positions();
+	update_temperature();
 }
 
 void Simulation::spawn_circle(int cx, int cy, int radius, int n_type) {
@@ -233,4 +211,83 @@ void Simulation::swap_molecules(int ax, int ay, int bx, int by) {
 	std::swap(grid[idx(ax, ay)], grid[idx(bx, by)]);
 	grid[idx(ax, ay)].last_moved_tick = tick;
 	grid[idx(bx, by)].last_moved_tick = tick;
+}
+
+float Simulation::heat_flow(const Molecule &self, int nx, int ny) {
+		const Molecule &other = grid[idx(nx, ny)];
+		float t = (self.type == Molecule::AIR || other.type == Molecule::AIR) ? AIR_HEAT_TRANSFER : HEAT_TRANSFER;
+		return t * (other.temperature - self.temperature);
+}
+
+void Simulation::update_positions() {
+	for (int y = height - 1; y >= 0; y--) {
+		for (int x_pos = 0; x_pos < width; x_pos++) {
+			int x = (tick % 2 == 0) ? x_pos : width - 1 - x_pos;
+
+			Molecule *m = &grid[idx(x, y)];
+
+			if (m->type == Molecule::AIR || m->last_moved_tick == tick) {
+				continue;
+			}
+
+			switch (m->props().behavior) {
+				case Molecule::POWDER:
+					step_powder(m, x, y);
+					break;
+				case Molecule::LIQUID:
+					step_liquid(m, x, y);
+					break;
+				case Molecule::GAS:
+					step_gas(m, x, y);
+					break;
+				case Molecule::STATIC:
+					break;
+			}
+		}
+	}
+}
+
+void Simulation::update_temperature() {
+	for (int y = 0; y < height; y++) {
+		for (int x = 0; x < width; x++) {
+			const Molecule &self = grid[idx(x, y)];
+			float t = self.temperature;
+			float flow = 0.0f;
+ 
+			if (x > 0) {
+				flow += heat_flow(self, x - 1, y);
+			}
+			if (x < width - 1) {
+				flow += heat_flow(self, x + 1, y);
+			}
+			if (y > 0) {
+				flow += heat_flow(self, x, y - 1);
+			}
+			if (y < height - 1) {
+				flow += heat_flow(self, x, y + 1);
+			}
+ 
+			temp_buffer[idx(x, y)] = t + flow;
+		}
+	}
+ 
+	for (int i = 0; i < width * height; i++) {
+		Molecule &m = grid[i];
+		m.temperature = temp_buffer[i];
+ 
+		switch (m.type) {
+			case Molecule::COOLER:
+				m.temperature = -50.0f;
+				break;
+			case Molecule::HEATER:
+				m.temperature = 150.0f;
+				break;
+			case Molecule::AIR:
+				m.temperature = 20.0f;
+				break;
+			default:
+				break;
+		}
+		m.update_state();
+	}
 }

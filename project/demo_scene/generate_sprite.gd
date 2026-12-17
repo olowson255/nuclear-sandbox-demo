@@ -1,7 +1,8 @@
 extends Sprite2D
 
-const TEX_WIDTH := 160
-const TEX_HEIGHT := 90
+const SIMULATION_SCALE := 2
+const TEX_WIDTH := 160*SIMULATION_SCALE
+const TEX_HEIGHT := 90*SIMULATION_SCALE
 const UPDATE_FPS := 60.0
 
 enum MATERIAL_TYPES {
@@ -23,7 +24,7 @@ var simulation: Simulation
 var image: Image
 var accumulator := 0.0
 var current_brush_type: MATERIAL_TYPES = MATERIAL_TYPES.SAND
-var brush_radius := 3
+var brush_radius := 3*SIMULATION_SCALE
 
 # DEBUG
 const FPS_REFRESH_INTERVAL := 0.25
@@ -74,10 +75,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		simulation.clear()
 	
 	if event.keycode == KEY_EQUAL:
-		brush_radius = clamp(brush_radius+1, 0, 9)
+		brush_radius = clamp(brush_radius+1*SIMULATION_SCALE, 0, 9*SIMULATION_SCALE)
 	
 	if event.keycode == KEY_MINUS:
-		brush_radius = clamp(brush_radius-1, 0, 9)
+		brush_radius = clamp(brush_radius-1*SIMULATION_SCALE, 0, 9*SIMULATION_SCALE)
 	
 	if event.keycode == KEY_1:
 		current_brush_type = MATERIAL_TYPES.SAND
@@ -100,7 +101,7 @@ func update_labels() -> void:
 		var index: int = current_brush_type
 		material_label.text = "%d: %s" % [index, MATERIAL_TYPES.keys()[current_brush_type]]
 	if brush_label != null:
-		brush_label.text = "Brush size: %d" % [brush_radius+1]
+		brush_label.text = "Brush size: %d" % [brush_radius/SIMULATION_SCALE+1]
 	
 
 # DEBUG

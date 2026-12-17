@@ -40,6 +40,12 @@ class Simulation : public RefCounted {
 	bool try_move(Molecule *m, int x, int y, int nx, int ny);
 	bool can_displace(Molecule *m, Molecule *other, int dy);
 	void swap_molecules(int ax, int ay, int bx, int by);
+	void update_positions();
+	void update_temperature();
+	static constexpr float HEAT_TRANSFER = 0.01f;
+	static constexpr float AIR_HEAT_TRANSFER = 0.0005f;
+	std::vector<float> temp_buffer;
+	float heat_flow(const Molecule &self, int nx, int ny);
 
 protected:
 	static void _bind_methods();

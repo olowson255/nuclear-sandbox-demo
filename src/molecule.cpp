@@ -49,7 +49,7 @@ void Molecule::update_state() {
 		}
 		break;
 	case STEAM:
-		if (temperature < 100) {
+		if (temperature < 80) {
 			change_state(WATER);
 		}
 		break;
