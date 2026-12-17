@@ -4,11 +4,11 @@
 
 [node name="Node2D" type="Node2D" unique_id=1342391449]
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=983216719 node_paths=PackedStringArray("material_label", "brush_label", "fps_label")]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=983216719 node_paths=PackedStringArray("brush_label", "fps_label", "bar")]
 script = ExtResource("1_jlxg6")
-material_label = NodePath("../Control/Label Material")
-brush_label = NodePath("../Control/Label Brush")
-fps_label = NodePath("../Control/Label FPS")
+brush_label = NodePath("../Control/CanvasLayer/PanelContainer/HBoxContainer/VBoxContainer/Label Brush")
+fps_label = NodePath("../Control/CanvasLayer/PanelContainer/HBoxContainer/VBoxContainer/Label FPS")
+bar = NodePath("../Control/CanvasLayer/PanelContainer")
 
 [node name="Control" type="Control" parent="." unique_id=1645215839]
 layout_mode = 3
@@ -16,19 +16,63 @@ anchors_preset = 0
 offset_right = 40.0
 offset_bottom = 40.0
 
-[node name="Label Material" type="Label" parent="Control" unique_id=1385369725]
-layout_mode = 0
-offset_right = 40.0
-offset_bottom = 23.0
+[node name="CanvasLayer" type="CanvasLayer" parent="Control" unique_id=224854922]
 
-[node name="Label Brush" type="Label" parent="Control" unique_id=489603732]
-layout_mode = 0
-offset_top = 33.0
-offset_right = 40.0
-offset_bottom = 56.0
+[node name="PanelContainer" type="PanelContainer" parent="Control/CanvasLayer" unique_id=1779591507]
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
 
-[node name="Label FPS" type="Label" parent="Control" unique_id=1938303025]
-layout_mode = 0
-offset_top = 66.0
-offset_right = 40.0
-offset_bottom = 89.0
+[node name="HBoxContainer" type="HBoxContainer" parent="Control/CanvasLayer/PanelContainer" unique_id=1665713305]
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Control/CanvasLayer/PanelContainer/HBoxContainer" unique_id=1311494144]
+layout_mode = 2
+
+[node name="Label Brush" type="Label" parent="Control/CanvasLayer/PanelContainer/HBoxContainer/VBoxContainer" unique_id=489603732]
+layout_mode = 2
+
+[node name="Label FPS" type="Label" parent="Control/CanvasLayer/PanelContainer/HBoxContainer/VBoxContainer" unique_id=1938303025]
+layout_mode = 2
+
+[node name="Button" type="Button" parent="Control/CanvasLayer/PanelContainer/HBoxContainer" unique_id=1085077436]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "STONE"
+
+[node name="Button2" type="Button" parent="Control/CanvasLayer/PanelContainer/HBoxContainer" unique_id=1389136311]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "SAND"
+
+[node name="Button3" type="Button" parent="Control/CanvasLayer/PanelContainer/HBoxContainer" unique_id=1672113278]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "WATER"
+
+[node name="Button4" type="Button" parent="Control/CanvasLayer/PanelContainer/HBoxContainer" unique_id=1862685811]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "HEATER"
+
+[node name="Button5" type="Button" parent="Control/CanvasLayer/PanelContainer/HBoxContainer" unique_id=249087783]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "COOLER"
+
+[node name="Button6" type="Button" parent="Control/CanvasLayer/PanelContainer/HBoxContainer" unique_id=1601295814]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "MAGIC_POWDER"
+
+[node name="Button7" type="Button" parent="Control/CanvasLayer/PanelContainer/HBoxContainer" unique_id=375716400]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "DRY_CONCRETE"

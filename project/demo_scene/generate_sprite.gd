@@ -19,8 +19,6 @@ enum MATERIAL_TYPES {
 	DRY_CONCRETE,
 	CONCRETE
 }
-
-@export var material_label: Label
 @export var brush_label: Label
 @export var fps_label: Label # DEBUG
 
@@ -29,6 +27,9 @@ var image: Image
 var accumulator := 0.0
 var current_brush_type: MATERIAL_TYPES = MATERIAL_TYPES.STONE
 var brush_radius := 3*SIMULATION_SCALE
+
+@export var bar: Control
+var material_buttons := {}
 
 # DEBUG
 const FPS_REFRESH_INTERVAL := 0.25
@@ -48,18 +49,20 @@ func _ready() -> void:
 	
 	scale = get_viewport_rect().size / Vector2(TEX_WIDTH, TEX_HEIGHT)
 	
+	setup_material_bar()
 	update_labels()
 
 
 func _process(delta: float) -> void:
 	debug_update_fps(delta)
+	var over_bar := mouse_over_bar()
 	update_labels()
 	
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not over_bar:
 		var p := get_local_mouse_position()
 		simulation.spawn_circle(floori(p.x), floori(p.y), brush_radius, current_brush_type)
 	
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not over_bar:
 		var p := get_local_mouse_position()
 		simulation.spawn_circle(floori(p.x), floori(p.y), brush_radius, MATERIAL_TYPES.AIR)
 	
@@ -101,9 +104,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func update_labels() -> void:
-	if material_label != null:
-		material_label.text = "%s" % [MATERIAL_TYPES.keys()[current_brush_type]]
+	for t in material_buttons:
+		material_buttons[t].set_pressed_no_signal(t == current_brush_type)
 	if brush_label != null:
+		@warning_ignore("integer_division")
 		brush_label.text = "Brush size: %d" % [brush_radius/SIMULATION_SCALE+1]
 	
 
@@ -120,3 +124,26 @@ func debug_update_fps(delta: float) -> void:
 func render() -> void:
 	image.set_data(TEX_WIDTH, TEX_HEIGHT, false, Image.FORMAT_RGBA8, simulation.get_pixels())
 	(texture as ImageTexture).update(image)
+
+
+func setup_material_bar() -> void:
+	if bar == null:
+		return
+	
+	for node in bar.find_children("*", "Button", true, false):
+		var button := node as Button
+		
+		var key := button.text.strip_edges().to_upper().replace(" ", "_")
+		if not MATERIAL_TYPES.has(key):
+			push_warning("Material bar: no material called '%s'" % button.text)
+			continue
+		var t: MATERIAL_TYPES = MATERIAL_TYPES[key]
+		
+		button.toggle_mode = true
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(func(): current_brush_type = t)
+		material_buttons[t] = button
+
+
+func mouse_over_bar() -> bool:
+	return bar != null and bar.get_global_rect().has_point(get_viewport().get_mouse_position())
